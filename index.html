@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>แบบจำลองความสัมพันธ์ทางเศรษฐศาสตร์</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Prompt', sans-serif;
+      background-color: #f7f3eb;
+      color: #333;
+    }
+    header {
+      padding: 80px 20px;
+      text-align: center;
+      background: linear-gradient(180deg, #f7f3eb, #ffffff);
+    }
+    header h1 { font-size: 42px; margin-bottom: 10px; }
+    header p { font-size: 18px; max-width: 700px; margin: auto; }
+
+    section {
+      max-width: 1100px;
+      margin: auto;
+      padding: 60px 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+      margin-bottom: 40px;
+    }
+
+    .input-group select,
+    .input-group input {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      margin-top: 10px;
+    }
+
+    button {
+      margin-top: 20px;
+      padding: 14px 30px;
+      border: none;
+      border-radius: 30px;
+      background: #222;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .result {
+      font-size: 18px;
+      line-height: 1.8;
+    }
+
+    footer {
+      text-align: center;
+      padding: 40px;
+      background: #222;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>แบบจำลองความสัมพันธ์เชิงเศรษฐศาสตร์</h1>
+  <p>
+    การศึกษาความสัมพันธ์ระหว่างอัตราการเกิด ค่าจ้างขั้นต่ำ และรายจ่ายครัวเรือน
+    ของประชากรในประเทศไทย ผ่านแบบจำลองเชิงคณิตศาสตร์
+  </p>
+</header>
+
+<section>
+  <div class="card">
+    <h2>คำนวณค่าดุลยภาพ</h2>
+    <div class="input-group">
+      <label>เลือกตัวแปรที่ต้องการกำหนดค่า</label>
+      <select id="varSelect">
+        <option value="W">ค่าจ้างขั้นต่ำ (W)</option>
+        <option value="Exp">รายจ่ายครัวเรือน (Exp)</option>
+        <option value="Br">อัตราการเกิด (Br)</option>
+      </select>
+      <input type="number" id="valueInput" placeholder="กรอกค่าตัวแปร" />
+      <button onclick="calculate()">คำนวณ</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>ผลลัพธ์ค่าดุลยภาพ</h2>
+    <div id="result" class="result"></div>
+
+    <h3>กราฟแท่งเปรียบเทียบค่าดุลยภาพ</h3>
+    <canvas id="barChart"></canvas>
+
+    <h3 style="margin-top:40px">กราฟเส้นแสดงแนวโน้มความสัมพันธ์</h3>
+    <canvas id="lineChart"></canvas>
+
+    <p id="explain"></p>
+  </div>
+</section>
+
+<footer>
+  โครงงานวิชาคณิตศาสตร์ / เศรษฐศาสตร์ | จัดทำโดยนักเรียน
+</footer>
+
+<script>
+let barChart, lineChart;
+
+function calculate() {
+  const v = document.getElementById('varSelect').value;
+  const x = parseFloat(document.getElementById('valueInput').value);
+  if (isNaN(x)) return;
+
+  let W, Exp, Br;
+  if (v === 'W') { W = x; Exp = (W + 18.505) / 0.025; Br = 22.006 - 0.001 * Exp; }
+  if (v === 'Exp') { Exp = x; W = -18.505 + 0.025 * Exp; Br = 22.006 - 0.001 * Exp; }
+  if (v === 'Br') { Br = x; Exp = (22.006 - Br) / 0.001; W = -18.505 + 0.025 * Exp; }
+
+  document.getElementById('result').innerHTML =
+    `อัตราการเกิด (Br): <b>${Br.toFixed(2)}</b><br>` +
+    `ค่าจ้างขั้นต่ำ (W): <b>${W.toFixed(2)}</b><br>` +
+    `รายจ่ายครัวเรือน (Exp): <b>${Exp.toFixed(0)}</b>`;
+
+  document.getElementById('explain').innerText =
+    'กราฟแท่งแสดงค่าดุลยภาพของตัวแปรทั้งสาม ในขณะที่กราฟเส้นแสดงแนวโน้มความสัมพันธ์ ' +
+    'โดยรายจ่ายครัวเรือนมีความสัมพันธ์เชิงบวกกับค่าจ้างขั้นต่ำ และเชิงลบกับอัตราการเกิด';
+
+  drawBarChart(W, Exp, Br);
+  drawLineChart(W, Exp, Br);
+}
+
+function drawBarChart(W, Exp, Br) {
+  if (barChart) barChart.destroy();
+  barChart = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: ['ค่าจ้างขั้นต่ำ (W)', 'รายจ่ายครัวเรือน (Exp)', 'อัตราการเกิด (Br)'],
+      datasets: [{
+        label: 'ค่าดุลยภาพ',
+        data: [W, Exp, Br]
+      }]
+    }
+  });
+}
+
+function drawLineChart(W, Exp, Br) {
+  if (lineChart) lineChart.destroy();
+  lineChart = new Chart(document.getElementById('lineChart'), {
+    type: 'line',
+    data: {
+      labels: ['W', 'Exp', 'Br'],
+      datasets: [{
+        label: 'แนวโน้มความสัมพันธ์',
+        data: [W, Exp, Br],
+        fill: false,
+        tension: 0.3
+      }]
+    }
+  });
+}
+</script>
+</body>
+</html>
